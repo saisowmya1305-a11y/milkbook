@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MilkBook</title>
+<meta name="theme-color" content="#0b3d91">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--blue:#0b3d91;--blue2:#e8eefa;--ink:#13213a;--mut:#5d6b82;--line:#dfe5ef;--bg:#f6f8fc;--card:#fff;--acc:#ff7a1a;--ok:#127a3a;--bad:#c0262d}
+@media (prefers-color-scheme:dark){:root{--blue2:#16284a;--ink:#e9eef8;--mut:#9fb0cb;--line:#263552;--bg:#0b1322;--card:#121d33}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;min-height:56px}
+header h1{font-size:20px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 12px;font-size:15px}
+#sync{font-size:12px;opacity:.85}
+main{padding:14px 14px 24px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;color:var(--mut);padding:8px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--blue);font-weight:700}
+@media (prefers-color-scheme:dark){nav button.on{color:#8fb4ff}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+.stat.due b{color:var(--acc)}
+h2{font-size:17px;margin:4px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:15px;font-weight:600;min-height:46px;padding:0 16px;text-decoration:none}
+.btn.alt{background:var(--blue2);color:var(--ink)}
+.btn.wa{background:#1f9d55}
+.btn.red{background:var(--bad)}
+.btn.sm{min-height:38px;font-size:14px;padding:0 12px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:46px}
+textarea{min-height:80px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .t{flex:1}
+.item .t b{display:block}
+.item .t small{color:var(--mut)}
+.item.click{cursor:pointer}
+.tag{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--blue2);white-space:nowrap}
+.tag.ok{background:#d9f2e2;color:#0c5a2a}.tag.no{background:#fde2e2;color:#8c1d22}.tag.due{background:#ffe8d6;color:#8a3b00}
+.amt{font-weight:700;white-space:nowrap}
+.amt.due{color:var(--acc)}
+.qty{width:76px;flex:none;text-align:center;padding:8px 4px}
+.seg{display:flex;background:var(--blue2);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;color:var(--ink);border-radius:10px;min-height:40px;font-size:15px}
+.seg button.on{background:var(--card);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.st{border:0;border-radius:10px;min-width:44px;min-height:44px;font-size:18px;background:var(--blue2);color:var(--ink)}
+.st.ok{background:var(--ok);color:#fff}.st.no{background:var(--bad);color:#fff}
+.muted{color:var(--mut);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 12px;text-align:left;color:var(--ink);font-size:15px;font-weight:600;min-height:84px}
+.tile small{display:block;font-weight:400;color:var(--mut);margin-top:4px}
+.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:6;width:58px;height:58px;border-radius:18px;border:0;background:var(--acc);color:#fff;font-size:30px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,12,30,.55);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px;font-size:19px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#13213a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;max-width:90vw}
+.inv{background:#fff;color:#111;border-radius:12px;padding:16px;border:1px solid #ddd}
+.inv table{width:100%;border-collapse:collapse;font-size:13px}
+.inv th,.inv td{border-bottom:1px solid #e3e3e3;padding:5px 4px;text-align:right}
+.inv th:first-child,.inv td:first-child{text-align:left}
+.inv .tot td{font-weight:700;border-bottom:0}
+.inv h4{margin:0;font-size:18px}
+.scroll{overflow-x:auto}
+.hide{display:none!important}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <button id="back" class="hide" aria-label="Back">‹ Back</button>
+  <h1 id="title">MilkBook</h1>
+  <span id="sync"></span>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<button class="fab hide" id="fab" aria-label="Add">+</button>
+<nav id="nav">
+  <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="deliver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Delivery</button>
+  <button data-v="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 20c0-3-2-5-4-5"/></svg>Customers</button>
+  <button data-v="bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4"/></svg>Bills</button>
+  <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</nav>
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<div id="toast"></div>
+<div id="printArea" class="hide"></div>
+
+<script src="xlsx.full.min.js" defer></script>
+<script>
+{
+/* ---------- storage ---------- */
+const DBN = 'milkbook', KEY = 'state';
+let idb = null;
+function idbOpen() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open(DBN, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { idb = r.result; res(); };
+      r.onerror = () => res();
+    } catch (e) { res(); }
+  });
+}
+function idbGet() {
+  return new Promise(res => {
+    if (!idb) { try { res(JSON.parse(localStorage.getItem(DBN) || 'null')); } catch (e) { res(null); } return; }
+    const q = idb.transaction('kv').objectStore('kv').get(KEY);
+    q.onsuccess = () => res(q.result || null); q.onerror = () => res(null);
+  });
+}
+function idbSet(v) {
+  if (!idb) { try { localStorage.setItem(DBN, JSON.stringify(v)); } catch (e) {} return; }
+  idb.transaction('kv', 'readwrite').objectStore('kv').put(v, KEY);
+}
+
+const blank = () => ({
+  settings: { business: 'My Dairy', phone: '', address: '', cur: '₹', cc: '91', upi: '', rate: 60,
+    remind: '06:00', notify: false, url: '', key: '', auto: true, lastSync: '', lastRemind: '' },
+  boys: [], customers: [], distribution: [], deliveries: [], payments: [], invoices: []
+});
+let S = blank();
+let saveT = null, syncT = null, dirty = false;
+function save() {
+  dirty = true;
+  clearTimeout(saveT); saveT = setTimeout(() => idbSet(S), 150);
+  if (S.settings.auto && S.settings.url) { clearTimeout(syncT); syncT = setTimeout(() => pushSync(true), 15000); }
+  syncLabel();
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const thisMonth = () => today().slice(0, 7);
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const r2 = n => Math.round(n * 100) / 100;
+const money = n => S.settings.cur + r2(n).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const L = n => r2(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' L';
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+const monthName = m => { const [y, mm] = m.split('-'); return new Date(+y, +mm - 1, 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' }); };
+const boy = id => S.boys.find(b => b.id === id);
+const cust = id => S.customers.find(c => c.id === id);
+const boyName = id => (boy(id) || {}).name || '';
+const custName = id => (cust(id) || {}).name || '(deleted)';
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2600); }
+function phoneIntl(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (d.length <= 10) d = (S.settings.cc || '') + d.replace(/^0/, '');
+  return d;
+}
+const waLink = (p, text) => 'https://wa.me/' + phoneIntl(p) + '?text=' + encodeURIComponent(text);
+const smsLink = (p, text) => 'sms:' + String(p || '').replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(text);
+
+/* ---------- money calculations ---------- */
+const delivered = d => d.status === 'Delivered';
+function custTotals(cid, from, to) { // inclusive dates, '' = open
+  let litres = 0, amount = 0, paid = 0;
+  for (const d of S.deliveries) if (d.customerId === cid && delivered(d) && (!from || d.date >= from) && (!to || d.date <= to)) { litres += num(d.qty); amount += num(d.amount); }
+  for (const p of S.payments) if (p.customerId === cid && (!from || p.date >= from) && (!to || p.date <= to)) paid += num(p.amount);
+  return { litres, amount, paid };
+}
+function balance(cid) { const t = custTotals(cid); return r2(t.amount - t.paid); }
+function monthBill(cid, m) {
+  const start = m + '-01', end = m + '-31';
+  const prevDay = ymd(new Date(new Date(start + 'T00:00').getTime() - 86400000));
+  const before = custTotals(cid, '', prevDay);
+  const cur = custTotals(cid, start, end);
+  const prev = r2(before.amount - before.paid);
+  return { litres: cur.litres, amount: r2(cur.amount), paid: r2(cur.paid), prev, due: r2(prev + cur.amount - cur.paid) };
+}
+
+/* ---------- table definitions for generic add/edit ---------- */
+const T = {
+  customers: { one: 'Customer', fields: [
+    ['name', 'Customer name', 'text', 1], ['phone', 'Phone (WhatsApp)', 'tel'], ['address', 'Address', 'text'], ['area', 'Area / route', 'text'],
+    ['boyId', 'Delivery boy', 'boy'], ['rate', 'Rate per litre', 'num'], ['qtyM', 'Morning litres', 'num'], ['qtyE', 'Evening litres', 'num'],
+    ['startDate', 'Start date', 'date'], ['active', 'Active (deliver daily)', 'bool'], ['notes', 'Notes', 'area']] },
+  boys: { one: 'Delivery boy', fields: [
+    ['name', 'Name', 'text', 1], ['phone', 'Phone (WhatsApp)', 'tel'], ['area', 'Area / route covered', 'text'], ['vehicle', 'Vehicle', 'text'],
+    ['joinDate', 'Joining date', 'date'], ['salary', 'Monthly salary / commission', 'num'], ['active', 'Active', 'bool'], ['notes', 'Notes', 'area']] },
+  distribution: { one: 'Distribution entry', fields: [
+    ['date', 'Date', 'date', 1], ['shift', 'Shift', ['Morning', 'Evening']], ['boyId', 'Delivery boy', 'boy'],
+    ['litresOut', 'Milk given to boy (L)', 'num'], ['litresBack', 'Milk returned (L)', 'num'], ['cash', 'Cash handed in', 'num'], ['notes', 'Notes', 'area']] },
+  deliveries: { one: 'Delivery', fields: [
+    ['date', 'Date', 'date', 1], ['shift', 'Shift', ['Morning', 'Evening']], ['customerId', 'Customer', 'cust', 1], ['boyId', 'Delivery boy', 'boy'],
+    ['qty', 'Litres', 'num'], ['rate', 'Rate per litre', 'num'], ['status', 'Status', ['Delivered', 'Pending', 'Skipped']], ['notes', 'Notes', 'area']] },
+  payments: { one: 'Payment', fields: [
+    ['date', 'Date', 'date', 1], ['customerId', 'Customer', 'cust', 1], ['amount', 'Amount received', 'num', 1],
+    ['mode', 'Mode', ['Cash', 'UPI', 'Bank transfer', 'Cheque', 'Other']], ['notes', 'Notes', 'area']] }
+};
+function defaults(t) {
+  const d = { id: uid() };
+  if (t === 'customers') Object.assign(d, { rate: S.settings.rate, qtyM: 1, qtyE: 0, active: true, startDate: today() });
+  if (t === 'boys') Object.assign(d, { active: true, joinDate: today() });
+  if (t === 'distribution') Object.assign(d, { date: today(), shift: 'Morning' });
+  if (t === 'deliveries') Object.assign(d, { date: today(), shift: 'Morning', status: 'Delivered', qty: 1, rate: S.settings.rate });
+  if (t === 'payments') Object.assign(d, { date: today(), mode: 'Cash' });
+  return d;
+}
+
+/* ---------- sheet (modal) ---------- */
+function openSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.add('open'); $('#sheetIn').scrollTop = 0; }
+function closeSheet() { $('#sheet').classList.remove('open'); }
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+function field(f, v) {
+  const [k, label, type, req] = f;
+  const id = 'f_' + k;
+  let inp;
+  if (Array.isArray(type)) inp = `<select id="${id}">${type.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (type === 'boy') inp = `<select id="${id}"><option value="">— none —</option>${S.boys.map(b => `<option value="${esc(b.id)}" ${b.id === v ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>`;
+  else if (type === 'cust') inp = `<select id="${id}"><option value="">— choose —</option>${[...S.customers].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${esc(c.id)}" ${c.id === v ? 'selected' : ''}>${esc(c.name)}${c.area ? ' · ' + esc(c.area) : ''}</option>`).join('')}</select>`;
+  else if (type === 'bool') inp = `<select id="${id}"><option value="1" ${v !== false ? 'selected' : ''}>Yes</option><option value="0" ${v === false ? 'selected' : ''}>No</option></select>`;
+  else if (type === 'area') inp = `<textarea id="${id}">${esc(v)}</textarea>`;
+  else inp = `<input id="${id}" type="${type === 'num' ? 'number' : type}" ${type === 'num' ? 'step="any" inputmode="decimal"' : ''} value="${esc(v)}">`;
+  return `<label for="${id}">${esc(label)}${req ? ' *' : ''}</label>${inp}`;
+}
+function editForm(t, id, preset) {
+  const def = T[t];
+  const rec = id ? S[t].find(r => r.id === id) : Object.assign(defaults(t), preset || {});
+  if (!rec) return;
+  openSheet(`<h3>${id ? 'Edit' : 'New'} ${esc(def.one.toLowerCase())}</h3>
+    <form id="frm">${def.fields.map(f => field(f, rec[f[0]])).join('')}
+    <div class="row" style="margin-top:16px"><button class="btn" type="submit">Save</button>
+    <button class="btn alt" type="button" id="cancel">Cancel</button>
+    ${id ? '<button class="btn red" type="button" id="del">Delete</button>' : ''}</div></form>`);
+  if (t === 'deliveries') {
+    $('#f_customerId').addEventListener('change', e => { const c = cust(e.target.value); if (c) { $('#f_rate').value = c.rate; $('#f_boyId').value = c.boyId || ''; } });
+  }
+  $('#cancel').onclick = closeSheet;
+  if (id) $('#del').onclick = () => { if (confirm('Delete this ' + def.one.toLowerCase() + '?')) { S[t] = S[t].filter(r => r.id !== id); save(); closeSheet(); render(); toast('Deleted'); } };
+  $('#frm').onsubmit = e => {
+    e.preventDefault();
+    const out = Object.assign({}, rec);
+    for (const [k, label, type, req] of def.fields) {
+      let v = $('#f_' + k).value;
+      if (type === 'num') v = v === '' ? '' : num(v);
+      if (type === 'bool') v = v === '1';
+      if (typeof v === 'string') v = v.trim();
+      if (req && (v === '' || v == null)) { toast(label + ' is required'); return; }
+      out[k] = v;
+    }
+    if (t === 'deliveries') out.amount = r2(num(out.qty) * num(out.rate));
+    out.updated = new Date().toISOString();
+    const i = S[t].findIndex(r => r.id === out.id);
+    if (i >= 0) S[t][i] = out; else S[t].push(out);
+    save(); closeSheet(); render(); toast('Saved');
+  };
+}
+
+/* ---------- navigation ---------- */
+let view = 'home', stack = [];
+const UI = { date: today(), shift: 'Morning', boy: '', month: thisMonth(), q: {} };
+function go(v, push) { if (push) stack.push(view); else stack = []; view = v; window.scrollTo(0, 0); render(); }
+$('#back').onclick = () => { view = stack.pop() || 'home'; render(); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+
+const TITLES = { home: null, deliver: 'Daily delivery', customers: 'Customers', bills: 'Bills & invoices', more: 'More',
+  boys: 'Delivery boys', distribution: 'Milk distribution', payments: 'Payments', log: 'Delivery log', invoices: 'Saved invoices', data: 'Excel & Google Drive', settings: 'Settings' };
+const FAB = { customers: 'customers', boys: 'boys', distribution: 'distribution', payments: 'payments', log: 'deliveries' };
+
+function render() {
+  $('#title').textContent = TITLES[view] || S.settings.business || 'MilkBook';
+  $('#back').classList.toggle('hide', !stack.length);
+  const root = stack[0] || view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === root));
+  const fab = $('#fab');
+  fab.classList.toggle('hide', !FAB[view]);
+  fab.onclick = () => editForm(FAB[view]);
+  ({ home, deliver, customers, bills, more, boys, distribution, payments, log, invoices, data, settings })[view]();
+  syncLabel();
+}
+function syncLabel() {
+  const s = S.settings;
+  $('#sync').textContent = !s.url ? '' : dirty ? '● unsynced' : s.lastSync ? '✓ synced' : '';
+}
+
+/* ---------- HOME ---------- */
+function home() {
+  const t = today(), m = thisMonth();
+  const td = S.deliveries.filter(d => d.date === t);
+  const done = td.filter(delivered), pend = td.filter(d => d.status === 'Pending');
+  const monthAmt = S.deliveries.filter(d => d.date.startsWith(m) && delivered(d)).reduce((a, d) => a + num(d.amount), 0);
+  const monthPaid = S.payments.filter(p => p.date.startsWith(m)).reduce((a, p) => a + num(p.amount), 0);
+  const dues = S.customers.reduce((a, c) => a + Math.max(0, balance(c.id)), 0);
+  const active = S.customers.filter(c => c.active !== false);
+  const planned = active.reduce((a, c) => a + num(c.qtyM) + num(c.qtyE), 0);
+  $('#main').innerHTML = `
+    <p class="muted" style="margin:0 0 10px">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+    <div class="stats">
+      <div class="stat"><b>${L(done.reduce((a, d) => a + num(d.qty), 0))}</b><span>Delivered today (plan ${L(planned)})</span></div>
+      <div class="stat"><b>${pend.length}</b><span>Pending deliveries today</span></div>
+      <div class="stat"><b>${money(monthAmt)}</b><span>Sales this month</span></div>
+      <div class="stat due"><b>${money(dues)}</b><span>Total dues to collect</span></div>
+    </div>
+    <div class="card"><h2>Today's round</h2>
+      <p class="muted" style="margin-top:0">${active.length} active customers · ${S.boys.filter(b => b.active !== false).length} delivery boys</p>
+      <div class="grid2"><button class="btn" id="hM">Morning round</button><button class="btn" id="hE">Evening round</button></div>
+    </div>
+    <div class="card"><h2>Quick actions</h2>
+      <div class="grid2">
+        <button class="btn alt" id="hPay">+ Payment</button><button class="btn alt" id="hCust">+ Customer</button>
+        <button class="btn alt" id="hBill">Month bills</button><button class="btn alt" id="hXls">Excel export</button>
+      </div>
+      ${S.settings.url ? '<button class="btn" style="width:100%;margin-top:8px" id="hSync">Sync to Google Sheets now</button>' : ''}
+    </div>
+    <div class="card"><h2>This month</h2>
+      <div class="item" style="padding:6px 0"><span class="t">Collected</span><span class="amt">${money(monthPaid)}</span></div>
+      <div class="item" style="padding:6px 0"><span class="t">Billed</span><span class="amt">${money(monthAmt)}</span></div>
+      <div class="item" style="padding:6px 0"><span class="t">Customers with dues</span><span class="amt due">${S.customers.filter(c => balance(c.id) > 0).length}</span></div>
+    </div>
+    ${!S.customers.length ? `<div class="card"><h2>Getting started</h2><p class="muted">1. Add your delivery boys (More → Delivery boys).<br>2. Add customers with their rate and daily litres.<br>3. Each day open Delivery, tap “Load round” and tick off.<br>4. Bills are worked out for you at month end.</p><button class="btn alt" id="hDemo">Load sample data to try it</button></div>` : ''}`;
+  $('#hM').onclick = () => { UI.date = t; UI.shift = 'Morning'; go('deliver'); };
+  $('#hE').onclick = () => { UI.date = t; UI.shift = 'Evening'; go('deliver'); };
+  $('#hPay').onclick = () => editForm('payments');
+  $('#hCust').onclick = () => editForm('customers');
+  $('#hBill').onclick = () => go('bills');
+  $('#hXls').onclick = () => exportExcel(false);
+  if ($('#hSync')) $('#hSync').onclick = () => pushSync(false);
+  if ($('#hDemo')) $('#hDemo').onclick = demo;
+}
+
+/* ---------- DELIVERY ---------- */
+function deliver() {
+  const rows = S.deliveries.filter(d => d.date === UI.date && d.shift === UI.shift && (!UI.boy || d.boyId === UI.boy))
+    .sort((a, b) => ((cust(a.customerId) || {}).area || '').localeCompare((cust(b.customerId) || {}).area || '') || custName(a.customerId).localeCompare(custName(b.customerId)));
+  const done = rows.filter(delivered);
+  const byBoy = {};
+  for (const d of done) { const k = d.boyId || ''; byBoy[k] = (byBoy[k] || 0) + num(d.qty); }
+  $('#main').innerHTML = `
+    <div class="card">
+      <div class="grid2"><div><label for="dDate">Date</label><input type="date" id="dDate" value="${UI.date}"></div>
+      <div><label for="dBoy">Delivery boy</label><select id="dBoy"><option value="">All</option>${S.boys.map(b => `<option value="${esc(b.id)}" ${b.id === UI.boy ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div></div>
+      <div class="seg" style="margin-top:10px"><button id="sM" class="${UI.shift === 'Morning' ? 'on' : ''}">Morning</button><button id="sE" class="${UI.shift === 'Evening' ? 'on' : ''}">Evening</button></div>
+      <div class="grid2" style="margin-top:10px"><button class="btn" id="gen">Load round</button><button class="btn alt" id="all">Mark all delivered</button></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${L(done.reduce((a, d) => a + num(d.qty), 0))}</b><span>${done.length} of ${rows.length} delivered</span></div>
+      <div class="stat"><b>${money(done.reduce((a, d) => a + num(d.amount), 0))}</b><span>Value of milk delivered</span></div>
+    </div>
+    ${rows.length ? `<div class="list">${rows.map(d => {
+      const c = cust(d.customerId) || {};
+      return `<div class="item" data-id="${esc(d.id)}">
+        <div class="t click" data-edit="${esc(d.id)}"><b>${esc(c.name || '(deleted)')}</b><small>${esc(c.area || '')}${d.boyId ? ' · ' + esc(boyName(d.boyId)) : ''}</small></div>
+        <input class="qty" type="number" step="0.25" inputmode="decimal" value="${esc(d.qty)}" aria-label="Litres" data-q="${esc(d.id)}">
+        <button class="st ${d.status === 'Delivered' ? 'ok' : ''}" data-s="Delivered" data-id="${esc(d.id)}" aria-label="Delivered">✓</button>
+        <button class="st ${d.status === 'Skipped' ? 'no' : ''}" data-s="Skipped" data-id="${esc(d.id)}" aria-label="Skipped">✕</button>
+      </div>`;
+    }).join('')}</div>` : `<div class="card muted">No entries yet for this date and shift. Tap “Load round” to fill in every active customer's usual litres.</div>`}
+    ${rows.length ? `<div class="card" style="margin-top:12px"><h2>Per delivery boy</h2>
+      ${Object.keys(byBoy).map(k => `<div class="item" style="padding:6px 0"><span class="t">${esc(boyName(k) || 'Unassigned')}</span><span class="amt">${L(byBoy[k])}</span></div>`).join('') || '<p class="muted">Nothing delivered yet.</p>'}
+      <div class="grid2" style="margin-top:10px"><button class="btn alt" id="toDist">Save to distribution</button><button class="btn wa" id="route">Send route list</button></div>
+      <button class="btn alt" style="width:100%;margin-top:8px" id="extra">+ Extra delivery</button></div>` : ''}`;
+  $('#dDate').onchange = e => { UI.date = e.target.value || today(); render(); };
+  $('#dBoy').onchange = e => { UI.boy = e.target.value; render(); };
+  $('#sM').onclick = () => { UI.shift = 'Morning'; render(); };
+  $('#sE').onclick = () => { UI.shift = 'Evening'; render(); };
+  $('#gen').onclick = () => {
+    let n = 0;
+    for (const c of S.customers) {
+      if (c.active === false) continue;
+      if (UI.boy && c.boyId !== UI.boy) continue;
+      if (c.startDate && c.startDate > UI.date) continue;
+      const q = num(UI.shift === 'Morning' ? c.qtyM : c.qtyE);
+      if (q <= 0) continue;
+      if (S.deliveries.some(d => d.date === UI.date && d.shift === UI.shift && d.customerId === c.id)) continue;
+      S.deliveries.push({ id: uid(), date: UI.date, shift: UI.shift, customerId: c.id, boyId: c.boyId || '', qty: q, rate: num(c.rate), amount: r2(q * num(c.rate)), status: 'Pending', notes: '' });
+      n++;
+    }
+    save(); render(); toast(n ? n + ' deliveries loaded' : 'Round already loaded');
+  };
+  $('#all').onclick = () => { rows.forEach(d => { if (d.status === 'Pending') d.status = 'Delivered'; }); save(); render(); toast('All pending marked delivered'); };
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    const d = S.deliveries.find(x => x.id === b.dataset.id);
+    d.status = d.status === b.dataset.s ? 'Pending' : b.dataset.s; save(); render();
+  });
+  document.querySelectorAll('[data-q]').forEach(i => i.onchange = () => {
+    const d = S.deliveries.find(x => x.id === i.dataset.q);
+    d.qty = num(i.value); d.amount = r2(d.qty * num(d.rate)); save(); render();
+  });
+  document.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => editForm('deliveries', x.dataset.edit));
+  if ($('#extra')) $('#extra').onclick = () => editForm('deliveries', null, { date: UI.date, shift: UI.shift, boyId: UI.boy });
+  if ($('#toDist')) $('#toDist').onclick = () => {
+    const all = S.deliveries.filter(d => d.date === UI.date && d.shift === UI.shift && d.status !== 'Skipped');
+    const tot = {}; all.forEach(d => { tot[d.boyId || ''] = (tot[d.boyId || ''] || 0) + num(d.qty); });
+    let n = 0;
+    for (const k in tot) {
+      if (UI.boy && k !== UI.boy) continue;
+      let e = S.distribution.find(x => x.date === UI.date && x.shift === UI.shift && (x.boyId || '') === k);
+      if (!e) { e = { id: uid(), date: UI.date, shift: UI.shift, boyId: k, litresBack: '', cash: '', notes: '' }; S.distribution.push(e); }
+      e.litresOut = r2(tot[k]); n++;
+    }
+    save(); toast(n + ' distribution entries saved');
+  };
+  if ($('#route')) $('#route').onclick = () => routeMessage();
+}
+function routeMessage() {
+  const ids = UI.boy ? [UI.boy] : S.boys.map(b => b.id);
+  const list = ids.map(id => {
+    const b = boy(id); if (!b) return '';
+    const rs = S.deliveries.filter(d => d.date === UI.date && d.shift === UI.shift && d.boyId === id && d.status !== 'Skipped');
+    if (!rs.length) return '';
+    const text = `${S.settings.business} – ${UI.shift} route ${fmtDate(UI.date)}\n` + rs.map((d, i) => { const c = cust(d.customerId) || {}; return `${i + 1}. ${c.name} – ${r2(d.qty)} L${c.address ? ' – ' + c.address : ''}`; }).join('\n') + `\nTotal: ${L(rs.reduce((a, d) => a + num(d.qty), 0))}`;
+    return `<div class="item"><div class="t"><b>${esc(b.name)}</b><small>${rs.length} stops</small></div>${b.phone ? `<a class="btn wa sm" href="${waLink(b.phone, text)}" target="_blank" rel="noopener">WhatsApp</a>` : '<span class="muted">no phone</span>'}</div>`;
+  }).join('');
+  openSheet(`<h3>Send route list</h3><p class="muted">Opens WhatsApp with the list ready; tap send.</p><div class="list">${list || '<div class="item muted">No assigned deliveries.</div>'}</div><button class="btn alt" style="width:100%;margin-top:12px" id="cl">Close</button>`);
+  $('#cl').onclick = closeSheet;
+}
+
+/* ---------- generic list ---------- */
+function listView(t, rows, line, emptyMsg) {
+  const q = (UI.q[t] || '').toLowerCase();
+  const shown = q ? rows.filter(r => JSON.stringify([r, custName(r.customerId), boyName(r.boyId)]).toLowerCase().includes(q)) : rows;
+  $('#main').innerHTML = `<input type="search" id="q" placeholder="Search" value="${esc(UI.q[t] || '')}" style="margin-bottom:10px">
+    <p class="muted" style="margin:0 0 8px">${shown.length} records</p>
+    ${shown.length ? `<div class="list">${shown.slice(0, 400).map(r => `<div class="item click" data-id="${esc(r.id)}">${line(r)}</div>`).join('')}</div>` : `<div class="card muted">${emptyMsg}</div>`}
+    ${shown.length > 400 ? '<p class="muted">Showing first 400 – use search to narrow.</p>' : ''}`;
+  const qi = $('#q');
+  qi.oninput = () => { UI.q[t] = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  document.querySelectorAll('.item[data-id]').forEach(el => el.onclick = () => (t === 'customers' ? customerCard : (id => editForm(t, id)))(el.dataset.id));
+}
+
+function customers() {
+  listView('customers', [...S.customers].sort((a, b) => a.name.localeCompare(b.name)), c => {
+    const bal = balance(c.id);
+    return `<div class="t"><b>${esc(c.name)}</b><small>${esc(c.area || '')}${c.boyId ? ' · ' + esc(boyName(c.boyId)) : ''} · M ${r2(num(c.qtyM))} L / E ${r2(num(c.qtyE))} L @ ${money(num(c.rate))}</small></div>
+      ${c.active === false ? '<span class="tag no">Paused</span>' : ''}<span class="amt ${bal > 0 ? 'due' : ''}">${money(bal)}</span>`;
+  }, 'No customers yet. Tap + to add one.');
+}
+function customerCard(id) {
+  const c = cust(id); if (!c) return;
+  const bal = balance(id);
+  const recent = S.deliveries.filter(d => d.customerId === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  const pays = S.payments.filter(p => p.customerId === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  openSheet(`<h3>${esc(c.name)}</h3><p class="muted" style="margin:0">${esc(c.phone || 'No phone')} · ${esc(c.address || '')}</p>
+    <div class="stats" style="margin-top:12px"><div class="stat due"><b>${money(bal)}</b><span>Balance due</span></div>
+    <div class="stat"><b>${L(num(c.qtyM) + num(c.qtyE))}</b><span>Daily plan @ ${money(num(c.rate))}/L</span></div></div>
+    <div class="grid2"><button class="btn" id="cBill">This month's bill</button><button class="btn alt" id="cPay">+ Payment</button>
+    <button class="btn alt" id="cEdit">Edit details</button>${c.phone ? `<a class="btn wa" href="${waLink(c.phone, dueText(c, bal))}" target="_blank" rel="noopener">Due reminder</a>` : '<span></span>'}</div>
+    <h2 style="margin-top:16px">Recent deliveries</h2>
+    <div class="list">${recent.map(d => `<div class="item"><div class="t"><b>${fmtDate(d.date)} · ${esc(d.shift)}</b><small>${r2(num(d.qty))} L · ${money(num(d.amount))}</small></div><span class="tag ${d.status === 'Delivered' ? 'ok' : d.status === 'Skipped' ? 'no' : ''}">${esc(d.status)}</span></div>`).join('') || '<div class="item muted">None yet</div>'}</div>
+    <h2 style="margin-top:16px">Recent payments</h2>
+    <div class="list">${pays.map(p => `<div class="item"><div class="t"><b>${fmtDate(p.date)}</b><small>${esc(p.mode || '')}</small></div><span class="amt">${money(num(p.amount))}</span></div>`).join('') || '<div class="item muted">None yet</div>'}</div>
+    <button class="btn alt" style="width:100%;margin-top:12px" id="cl">Close</button>`);
+  $('#cl').onclick = closeSheet;
+  $('#cEdit').onclick = () => editForm('customers', id);
+  $('#cPay').onclick = () => editForm('payments', null, { customerId: id, amount: bal > 0 ? bal : '' });
+  $('#cBill').onclick = () => invoiceSheet(id, thisMonth());
+}
+function dueText(c, bal) {
+  return `Dear ${c.name}, this is a reminder from ${S.settings.business}. Your milk bill balance is ${money(bal)}.` +
+    (S.settings.upi ? ` You can pay by UPI to ${S.settings.upi}.` : '') + ` Thank you!` + (S.settings.phone ? ` – ${S.settings.phone}` : '');
+}
+
+/* ---------- BILLS ---------- */
+function bills() {
+  const m = UI.month;
+  const q = (UI.q.bills || '').toLowerCase();
+  const rows = S.customers.map(c => ({ c, b: monthBill(c.id, m) }))
+    .filter(x => x.b.amount || x.b.due || x.b.paid).filter(x => !q || x.c.name.toLowerCase().includes(q) || (x.c.area || '').toLowerCase().includes(q))
+    .sort((a, b) => a.c.name.localeCompare(b.c.name));
+  const tot = rows.reduce((a, x) => ({ l: a.l + x.b.litres, amt: a.amt + x.b.amount, due: a.due + Math.max(0, x.b.due) }), { l: 0, amt: 0, due: 0 });
+  $('#main').innerHTML = `<div class="card"><div class="grid2"><div><label for="bm">Month</label><input type="month" id="bm" value="${m}"></div>
+      <div><label for="q">Search</label><input type="search" id="q" value="${esc(UI.q.bills || '')}"></div></div>
+      <button class="btn" style="width:100%;margin-top:10px" id="genAll">Save invoices for all (${rows.filter(x => x.b.amount > 0).length})</button>
+      <button class="btn wa" style="width:100%;margin-top:8px" id="sendAll">Send bills on WhatsApp</button></div>
+    <div class="stats"><div class="stat"><b>${money(tot.amt)}</b><span>${L(tot.l)} billed in ${monthName(m)}</span></div>
+      <div class="stat due"><b>${money(tot.due)}</b><span>Due at month end</span></div></div>
+    ${rows.length ? `<div class="list">${rows.map(x => `<div class="item click" data-c="${esc(x.c.id)}"><div class="t"><b>${esc(x.c.name)}</b><small>${L(x.b.litres)} · bill ${money(x.b.amount)} · paid ${money(x.b.paid)}</small></div>
+      ${S.invoices.some(i => i.customerId === x.c.id && i.month === m) ? '<span class="tag">Saved</span>' : ''}<span class="amt ${x.b.due > 0 ? 'due' : ''}">${money(x.b.due)}</span></div>`).join('')}</div>`
+      : '<div class="card muted">No deliveries or payments in this month.</div>'}`;
+  $('#bm').onchange = e => { UI.month = e.target.value || thisMonth(); render(); };
+  const qi = $('#q'); qi.oninput = () => { UI.q.bills = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => invoiceSheet(el.dataset.c, m));
+  $('#genAll').onclick = () => { let n = 0; rows.forEach(x => { if (x.b.amount > 0) { saveInvoice(x.c.id, m); n++; } }); save(); render(); toast(n + ' invoices saved'); };
+  $('#sendAll').onclick = () => {
+    const list = rows.filter(x => x.b.due > 0 && x.c.phone);
+    openSheet(`<h3>Send ${monthName(m)} bills</h3><p class="muted">Tap each one; WhatsApp opens with the bill ready to send.</p>
+      <div class="list">${list.map(x => `<div class="item"><div class="t"><b>${esc(x.c.name)}</b><small>Due ${money(x.b.due)}</small></div><a class="btn wa sm" target="_blank" rel="noopener" href="${waLink(x.c.phone, billText(x.c, m))}" data-sent>Send</a></div>`).join('') || '<div class="item muted">No customers with a due amount and phone number.</div>'}</div>
+      <button class="btn alt" style="width:100%;margin-top:12px" id="cl">Close</button>`);
+    $('#cl').onclick = closeSheet;
+    document.querySelectorAll('[data-sent]').forEach(a => a.addEventListener('click', () => { a.textContent = 'Opened ✓'; a.classList.replace('wa', 'alt'); }));
+  };
+}
+function saveInvoice(cid, m) {
+  const b = monthBill(cid, m);
+  let inv = S.invoices.find(i => i.customerId === cid && i.month === m);
+  if (!inv) {
+    const seq = S.invoices.filter(i => i.month === m).length + 1;
+    inv = { id: uid(), no: 'INV-' + m.replace('-', '') + '-' + String(seq).padStart(3, '0'), customerId: cid, month: m, created: today() };
+    S.invoices.push(inv);
+  }
+  Object.assign(inv, { litres: r2(b.litres), amount: b.amount, prev: b.prev, paid: b.paid, due: b.due, status: b.due <= 0 ? 'Paid' : 'Unpaid', updated: today() });
+  return inv;
+}
+function billText(c, m) {
+  const b = monthBill(c.id, m);
+  const inv = S.invoices.find(i => i.customerId === c.id && i.month === m);
+  return `${S.settings.business}\nMilk bill – ${monthName(m)}${inv ? ' (' + inv.no + ')' : ''}\nCustomer: ${c.name}\n` +
+    `Milk: ${L(b.litres)} = ${money(b.amount)}\nPrevious balance: ${money(b.prev)}\nPaid this month: ${money(b.paid)}\n*Total due: ${money(b.due)}*` +
+    (S.settings.upi ? `\nPay by UPI: ${S.settings.upi}` : '') + `\nThank you!`;
+}
+function invoiceHTML(c, m) {
+  const b = monthBill(c.id, m);
+  const inv = S.invoices.find(i => i.customerId === c.id && i.month === m);
+  const days = {};
+  S.deliveries.filter(d => d.customerId === c.id && d.date.startsWith(m) && delivered(d)).forEach(d => {
+    const x = days[d.date] || (days[d.date] = { M: 0, E: 0, amt: 0 });
+    x[d.shift === 'Evening' ? 'E' : 'M'] += num(d.qty); x.amt += num(d.amount);
+  });
+  const s = S.settings;
+  return `<div class="inv"><div class="row" style="align-items:flex-start"><div><h4>${esc(s.business)}</h4><small>${esc(s.address)}${s.phone ? '<br>' + esc(s.phone) : ''}</small></div>
+    <div style="text-align:right;flex:0 0 auto"><b>INVOICE</b><br><small>${inv ? esc(inv.no) : 'Draft'}<br>${monthName(m)}</small></div></div>
+    <p style="margin:12px 0 8px"><b>Bill to:</b> ${esc(c.name)}<br><small>${esc(c.address || '')} ${esc(c.phone || '')}</small></p>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>Morning L</th><th>Evening L</th><th>Amount</th></tr></thead><tbody>
+    ${Object.keys(days).sort().map(d => `<tr><td>${fmtDate(d)}</td><td>${r2(days[d].M) || ''}</td><td>${r2(days[d].E) || ''}</td><td>${money(days[d].amt)}</td></tr>`).join('') || '<tr><td colspan="4">No deliveries</td></tr>'}
+    <tr class="tot"><td>Total milk</td><td colspan="2">${L(b.litres)}</td><td>${money(b.amount)}</td></tr>
+    <tr><td>Previous balance</td><td colspan="2"></td><td>${money(b.prev)}</td></tr>
+    <tr><td>Paid this month</td><td colspan="2"></td><td>− ${money(b.paid)}</td></tr>
+    <tr class="tot"><td>Total due</td><td colspan="2"></td><td>${money(b.due)}</td></tr></tbody></table></div>
+    ${s.upi ? `<p style="margin:10px 0 0"><small>Pay by UPI: <b>${esc(s.upi)}</b></small></p>` : ''}</div>`;
+}
+function invoiceSheet(cid, m) {
+  const c = cust(cid); if (!c) return;
+  const b = monthBill(cid, m);
+  const upiLink = S.settings.upi && b.due > 0 ? `upi://pay?pa=${encodeURIComponent(S.settings.upi)}&pn=${encodeURIComponent(S.settings.business)}&am=${r2(b.due)}&cu=INR&tn=${encodeURIComponent('Milk bill ' + m)}` : '';
+  openSheet(`<h3>Invoice</h3>${invoiceHTML(c, m)}
+    <div class="grid2" style="margin-top:12px"><button class="btn" id="iSave">Save invoice</button><button class="btn alt" id="iPrint">Print / PDF</button>
+    ${c.phone ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(c.phone, billText(c, m))}">WhatsApp</a><a class="btn alt" href="${smsLink(c.phone, billText(c, m))}">SMS</a>` : ''}
+    <button class="btn alt" id="iPay">+ Payment</button><button class="btn alt" id="iCopy">Copy text</button></div>
+    ${upiLink ? `<p class="muted">UPI payment link to share: <span style="word-break:break-all">${esc(upiLink)}</span></p>` : ''}
+    <button class="btn alt" style="width:100%;margin-top:8px" id="cl">Close</button>`);
+  $('#cl').onclick = closeSheet;
+  $('#iSave').onclick = () => { const i = saveInvoice(cid, m); save(); invoiceSheet(cid, m); toast('Saved ' + i.no); };
+  $('#iPay').onclick = () => editForm('payments', null, { customerId: cid, amount: b.due > 0 ? b.due : '' });
+  $('#iCopy').onclick = () => { navigator.clipboard.writeText(billText(c, m)).then(() => toast('Copied'), () => toast('Copy not allowed')); };
+  $('#iPrint').onclick = () => { const p = $('#printArea'); p.innerHTML = invoiceHTML(c, m); p.classList.remove('hide'); window.print(); setTimeout(() => p.classList.add('hide'), 500); };
+}
+
+/* ---------- MORE ---------- */
+function more() {
+  const tiles = [['distribution', 'Milk distribution', 'Milk given to boys, returns, cash'], ['boys', 'Delivery boys', S.boys.length + ' boys'],
+    ['payments', 'Payments', S.payments.length + ' received'], ['log', 'Delivery log', S.deliveries.length + ' entries'],
+    ['invoices', 'Saved invoices', S.invoices.length + ' invoices'], ['data', 'Excel & Google Drive', 'Export, sync, backup'], ['settings', 'Settings', 'Business, UPI, reminders']];
+  $('#main').innerHTML = `<div class="tiles">${tiles.map(t => `<button class="tile" data-v="${t[0]}">${t[1]}<small>${esc(t[2])}</small></button>`).join('')}</div>`;
+  document.querySelectorAll('.tile').forEach(b => b.onclick = () => go(b.dataset.v, true));
+}
+function boys() {
+  listView('boys', [...S.boys].sort((a, b) => a.name.localeCompare(b.name)), b => {
+    const n = S.customers.filter(c => c.boyId === b.id && c.active !== false).length;
+    return `<div class="t"><b>${esc(b.name)}</b><small>${esc(b.phone || '')} · ${esc(b.area || '')} · ${n} customers</small></div>${b.active === false ? '<span class="tag no">Inactive</span>' : ''}`;
+  }, 'No delivery boys yet. Tap + to add.');
+}
+function distribution() {
+  listView('distribution', [...S.distribution].sort((a, b) => b.date.localeCompare(a.date)), d => {
+    const sold = num(d.litresOut) - num(d.litresBack);
+    return `<div class="t"><b>${fmtDate(d.date)} · ${esc(d.shift)} · ${esc(boyName(d.boyId) || 'Unassigned')}</b><small>Out ${L(num(d.litresOut))} · back ${L(num(d.litresBack))} · cash ${money(num(d.cash))}</small></div><span class="amt">${L(sold)}</span>`;
+  }, 'No distribution entries. Tap + or use “Save to distribution” on the Delivery screen.');
+}
+function payments() {
+  listView('payments', [...S.payments].sort((a, b) => b.date.localeCompare(a.date)), p =>
+    `<div class="t"><b>${esc(custName(p.customerId))}</b><small>${fmtDate(p.date)} · ${esc(p.mode || '')}</small></div><span class="amt">${money(num(p.amount))}</span>`, 'No payments yet.');
+}
+function log() {
+  listView('log', [...S.deliveries].sort((a, b) => b.date.localeCompare(a.date) || a.shift.localeCompare(b.shift)), d =>
+    `<div class="t"><b>${esc(custName(d.customerId))}</b><small>${fmtDate(d.date)} · ${esc(d.shift)} · ${r2(num(d.qty))} L · ${money(num(d.amount))}</small></div><span class="tag ${d.status === 'Delivered' ? 'ok' : d.status === 'Skipped' ? 'no' : ''}">${esc(d.status)}</span>`, 'No deliveries yet.');
+  document.querySelectorAll('.item[data-id]').forEach(el => el.onclick = () => editForm('deliveries', el.dataset.id));
+}
+function invoices() {
+  listView('invoices', [...S.invoices].sort((a, b) => b.month.localeCompare(a.month) || a.no.localeCompare(b.no)), i =>
+    `<div class="t"><b>${esc(i.no)} · ${esc(custName(i.customerId))}</b><small>${monthName(i.month)} · ${L(num(i.litres))} · bill ${money(num(i.amount))}</small></div><span class="tag ${i.status === 'Paid' ? 'ok' : 'due'}">${esc(i.status)}</span>`, 'No invoices saved. Open Bills to create them.');
+  document.querySelectorAll('.item[data-id]').forEach(el => el.onclick = () => { const i = S.invoices.find(x => x.id === el.dataset.id); invoiceSheet(i.customerId, i.month); });
+}
+
+/* ---------- EXCEL ---------- */
+function tables() {
+  const yn = v => v === false ? 'No' : 'Yes';
+  const T2 = (cols, rows) => ({ cols, rows });
+  const monthly = {};
+  S.deliveries.filter(delivered).forEach(d => { const m = d.date.slice(0, 7), x = monthly[m] || (monthly[m] = [0, 0, 0]); x[0] += num(d.qty); x[1] += num(d.amount); });
+  S.payments.forEach(p => { const m = p.date.slice(0, 7), x = monthly[m] || (monthly[m] = [0, 0, 0]); x[2] += num(p.amount); });
+  return {
+    'Customers': T2(['Customer ID', 'Name', 'Phone', 'Address', 'Area', 'Delivery Boy', 'Rate per L', 'Morning L', 'Evening L', 'Start Date', 'Active', 'Balance Due', 'Notes'],
+      S.customers.map(c => [c.id, c.name, c.phone || '', c.address || '', c.area || '', boyName(c.boyId), num(c.rate), num(c.qtyM), num(c.qtyE), c.startDate || '', yn(c.active), balance(c.id), c.notes || ''])),
+    'Milk Distribution': T2(['Entry ID', 'Date', 'Shift', 'Delivery Boy', 'Litres Given', 'Litres Returned', 'Litres Sold', 'Cash Handed In', 'Notes'],
+      [...S.distribution].sort((a, b) => a.date.localeCompare(b.date)).map(d => [d.id, d.date, d.shift, boyName(d.boyId), num(d.litresOut), num(d.litresBack), r2(num(d.litresOut) - num(d.litresBack)), num(d.cash), d.notes || ''])),
+    'Milk Delivery': T2(['Delivery ID', 'Date', 'Shift', 'Customer', 'Area', 'Delivery Boy', 'Litres', 'Rate per L', 'Amount', 'Status', 'Notes'],
+      [...S.deliveries].sort((a, b) => a.date.localeCompare(b.date) || a.shift.localeCompare(b.shift)).map(d => [d.id, d.date, d.shift, custName(d.customerId), (cust(d.customerId) || {}).area || '', boyName(d.boyId), num(d.qty), num(d.rate), num(d.amount), d.status, d.notes || ''])),
+    'Delivery Boys': T2(['Boy ID', 'Name', 'Phone', 'Area', 'Vehicle', 'Joining Date', 'Salary', 'Active', 'Customers Assigned', 'Notes'],
+      S.boys.map(b => [b.id, b.name, b.phone || '', b.area || '', b.vehicle || '', b.joinDate || '', num(b.salary), yn(b.active), S.customers.filter(c => c.boyId === b.id).length, b.notes || ''])),
+    'Payments': T2(['Payment ID', 'Date', 'Customer', 'Amount', 'Mode', 'Notes'],
+      [...S.payments].sort((a, b) => a.date.localeCompare(b.date)).map(p => [p.id, p.date, custName(p.customerId), num(p.amount), p.mode || '', p.notes || ''])),
+    'Invoices': T2(['Invoice No', 'Month', 'Customer', 'Litres', 'Milk Amount', 'Previous Balance', 'Paid in Month', 'Total Due', 'Status', 'Created'],
+      [...S.invoices].sort((a, b) => a.no.localeCompare(b.no)).map(i => [i.no, i.month, custName(i.customerId), num(i.litres), num(i.amount), num(i.prev), num(i.paid), num(i.due), i.status, i.created])),
+    'Monthly Summary': T2(['Month', 'Litres Delivered', 'Sales', 'Collected'], Object.keys(monthly).sort().map(m => [m, r2(monthly[m][0]), r2(monthly[m][1]), r2(monthly[m][2])]))
+  };
+}
+function buildWorkbook() {
+  if (!window.XLSX) { toast('Excel library still loading – try again'); return null; }
+  const wb = XLSX.utils.book_new();
+  const t = tables();
+  for (const name in t) {
+    const ws = XLSX.utils.aoa_to_sheet([t[name].cols, ...t[name].rows]);
+    ws['!cols'] = t[name].cols.map((c, i) => ({ wch: Math.min(40, Math.max(c.length + 2, ...t[name].rows.slice(0, 200).map(r => String(r[i] ?? '').length + 2))) }));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  }
+  const blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return { blob, name: 'MilkBook_' + today() + '.xlsx' };
+}
+async function exportExcel(share) {
+  const f = buildWorkbook(); if (!f) return;
+  if (share) {
+    const file = new File([f.blob], f.name, { type: f.blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: f.name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    toast('Sharing not supported here – downloading instead');
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('Saved ' + f.name + ' to Downloads');
+}
+
+/* ---------- GOOGLE SHEETS SYNC (via your own Apps Script) ---------- */
+let syncing = false;
+async function pushSync(silent) {
+  const s = S.settings;
+  if (!s.url) { if (!silent) toast('Add your Google Script link in Excel & Google Drive'); return; }
+  if (syncing || !navigator.onLine) { if (!silent && !navigator.onLine) toast('Offline – will sync later'); return; }
+  syncing = true; $('#sync').textContent = '↻ syncing';
+  try {
+    const t = tables(), sheets = {};
+    const phoneCols = ['Phone'];
+    for (const n in t) {
+      const pc = t[n].cols.map((c, i) => phoneCols.includes(c) ? i : -1).filter(i => i >= 0);
+      sheets[n] = [t[n].cols, ...t[n].rows.map(r => r.map((v, i) => pc.includes(i) && v ? "'" + v : (typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v)))];
+    }
+    const res = await fetch(s.url, { method: 'POST', body: JSON.stringify({ key: s.key, sheets, backup: JSON.stringify(S) }) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Sync failed');
+    s.lastSync = new Date().toLocaleString('en-GB'); dirty = false; idbSet(S);
+    if (!silent) toast('Synced to Google Sheets');
+  } catch (e) { if (!silent) toast('Sync failed: ' + e.message); }
+  syncing = false; syncLabel(); if (view === 'data') render();
+}
+async function pullSync() {
+  const s = S.settings;
+  if (!s.url) return toast('Add your Google Script link first');
+  if (!confirm('Replace ALL data on this phone with the copy saved in Google Sheets?')) return;
+  try {
+    const res = await fetch(s.url + (s.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(s.key));
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Restore failed');
+    const data = JSON.parse(j.backup);
+    data.settings = Object.assign({}, data.settings, { url: s.url, key: s.key });
+    load(data); idbSet(S); dirty = false; render(); toast('Restored from Google Sheets');
+  } catch (e) { toast('Restore failed: ' + e.message); }
+}
+window.addEventListener('online', () => { if (dirty && S.settings.auto) pushSync(true); });
+
+const SCRIPT = `// MilkBook sync – paste into Extensions > Apps Script of a new Google Sheet
+const KEY = 'CHANGE-THIS-SECRET';
+
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents);
+  if (body.key !== KEY) return out({ ok: false, error: 'Wrong sync key' });
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(body.sheets).forEach(function (name) {
+    const rows = body.sheets[name];
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    sh.clearContents();
+    sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+    sh.getRange(1, 1, 1, rows[0].length).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  });
+  const b = ss.getSheetByName('_backup') || ss.insertSheet('_backup');
+  b.clearContents();
+  const s = body.backup, parts = [];
+  for (let i = 0; i < s.length; i += 45000) parts.push([s.slice(i, i + 45000)]);
+  b.getRange(1, 1, parts.length, 1).setValues(parts);
+  if (!b.isSheetHidden()) b.hideSheet();
+  return out({ ok: true, time: new Date().toISOString() });
+}
+
+function doGet(e) {
+  if (e.parameter.key !== KEY) return out({ ok: false, error: 'Wrong sync key' });
+  const b = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('_backup');
+  if (!b || b.getLastRow() === 0) return out({ ok: false, error: 'No backup yet' });
+  const s = b.getRange(1, 1, b.getLastRow(), 1).getValues().map(function (r) { return r[0]; }).join('');
+  return out({ ok: true, backup: s });
+}
+
+function out(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+function data() {
+  const s = S.settings;
+  $('#main').innerHTML = `
+    <div class="card"><h2>Excel file</h2><p class="muted" style="margin-top:0">One workbook with sheets: Customers, Milk Distribution, Milk Delivery, Delivery Boys, Payments, Invoices, Monthly Summary.</p>
+      <div class="grid2"><button class="btn" id="xd">Download Excel</button><button class="btn alt" id="xs">Share to Drive / WhatsApp</button></div></div>
+    <div class="card"><h2>Google Sheets in your Drive</h2>
+      <p class="muted" style="margin-top:0">Keeps a live Google Sheet with the same tabs, updated automatically, and lets you restore everything on a new phone. Free, one-time 5 minute setup.</p>
+      <label for="su">Google Script web app link</label><input id="su" value="${esc(s.url)}" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="sk">Sync key (same as KEY in the script)</label><input id="sk" value="${esc(s.key)}">
+      <label for="sa">Auto-sync after changes</label><select id="sa"><option value="1" ${s.auto ? 'selected' : ''}>Yes</option><option value="0" ${!s.auto ? 'selected' : ''}>No</option></select>
+      <div class="grid2" style="margin-top:10px"><button class="btn" id="ss">Save & sync now</button><button class="btn alt" id="sp">Restore from Sheets</button></div>
+      <p class="muted">${s.lastSync ? 'Last synced: ' + esc(s.lastSync) : 'Not synced yet.'}${dirty && s.url ? ' Changes waiting to sync.' : ''}</p>
+      <details><summary style="min-height:44px;display:flex;align-items:center">Setup steps & script</summary>
+      <ol class="muted" style="padding-left:20px">
+        <li>On drive.google.com create a new Google Sheet, e.g. “MilkBook data”.</li>
+        <li>In it open Extensions → Apps Script, delete what is there and paste the script below.</li>
+        <li>Change CHANGE-THIS-SECRET to your own secret word and save.</li>
+        <li>Deploy → New deployment → type Web app. Execute as: Me. Who has access: Anyone. Deploy and allow access.</li>
+        <li>Copy the Web app link (ends in /exec) and paste it above with the same secret word.</li></ol>
+      <button class="btn alt sm" id="cs" style="margin-bottom:8px">Copy script</button>
+      <pre class="scroll" style="font-size:12px;background:var(--blue2);padding:10px;border-radius:10px;max-height:240px">${esc(SCRIPT)}</pre></details>
+    </div>
+    <div class="card"><h2>Backup file</h2><p class="muted" style="margin-top:0">Full backup you can keep in Drive and restore later.</p>
+      <div class="grid2"><button class="btn alt" id="bd">Save backup</button><label class="btn alt" style="margin:0;color:var(--ink)">Restore backup<input type="file" id="br" accept=".json,application/json" class="hide"></label></div></div>`;
+  $('#xd').onclick = () => exportExcel(false);
+  $('#xs').onclick = () => exportExcel(true);
+  const keep = () => { s.url = $('#su').value.trim(); s.key = $('#sk').value.trim(); s.auto = $('#sa').value === '1'; idbSet(S); };
+  $('#su').onchange = keep; $('#sk').onchange = keep; $('#sa').onchange = keep;
+  $('#ss').onclick = () => { keep(); pushSync(false); };
+  $('#sp').onclick = () => { keep(); pullSync(); };
+  $('#cs').onclick = () => navigator.clipboard.writeText(SCRIPT).then(() => toast('Script copied'), () => toast('Copy not allowed – select the text'));
+  $('#bd').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'MilkBook_backup_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); };
+  $('#br').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { const d = JSON.parse(t); if (!d.customers) throw 0; if (!confirm('Replace all data on this phone with this backup?')) return; load(d); save(); render(); toast('Backup restored'); }).catch(() => toast('Not a MilkBook backup file'));
+  };
+}
+
+/* ---------- SETTINGS & REMINDERS ---------- */
+function settings() {
+  const s = S.settings;
+  const F = [['business', 'Business name'], ['phone', 'Business phone'], ['address', 'Business address'], ['cur', 'Currency symbol'], ['cc', 'Country code for WhatsApp (e.g. 91 India, 44 UK)'], ['upi', 'UPI ID for payments (optional)'], ['rate', 'Default rate per litre']];
+  $('#main').innerHTML = `<div class="card"><form id="sf">${F.map(([k, l]) => `<label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}" ${k === 'rate' || k === 'cc' ? 'inputmode="decimal"' : ''}>`).join('')}
+    <label for="s_remind">Daily reminder time</label><input type="time" id="s_remind" value="${esc(s.remind)}">
+    <label for="s_notify">Reminder notifications</label><select id="s_notify"><option value="1" ${s.notify ? 'selected' : ''}>On</option><option value="0" ${!s.notify ? 'selected' : ''}>Off</option></select>
+    <p class="muted">Reminds you when today's round isn't recorded and when there are unsynced changes. Shows when the app is open or in recent apps.</p>
+    <button class="btn" style="width:100%;margin-top:10px" type="submit">Save settings</button></form></div>
+    <div class="card"><h2>Danger zone</h2><button class="btn red" id="wipe">Delete all data on this phone</button></div>`;
+  $('#sf').onsubmit = async e => {
+    e.preventDefault();
+    F.forEach(([k]) => s[k] = $('#s_' + k).value.trim());
+    s.rate = num(s.rate); s.remind = $('#s_remind').value || '06:00'; s.notify = $('#s_notify').value === '1';
+    if (s.notify && 'Notification' in window && Notification.permission !== 'granted') {
+      const p = await Notification.requestPermission(); if (p !== 'granted') { s.notify = false; toast('Notifications blocked in phone settings'); }
+    }
+    save(); render(); toast('Settings saved');
+  };
+  $('#wipe').onclick = () => { if (confirm('Delete ALL customers, deliveries, bills and payments from this phone? Make a backup first.') && confirm('Are you sure? This cannot be undone.')) { const keepS = S.settings; S = blank(); S.settings = keepS; save(); go('home'); toast('All data deleted'); } };
+}
+async function notify(title, body) {
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'milkbook' });
+    else new Notification(title, { body, icon: 'icon-192.png' });
+  } catch (e) {}
+}
+function checkReminders() {
+  const s = S.settings;
+  if (!s.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), t = today();
+  if (hm < s.remind || s.lastRemind === t) return;
+  const td = S.deliveries.filter(d => d.date === t);
+  const msgs = [];
+  if (!td.length) msgs.push("Today's delivery round isn't loaded yet.");
+  else if (td.some(d => d.status === 'Pending')) msgs.push(td.filter(d => d.status === 'Pending').length + ' deliveries still pending today.');
+  if (now.getDate() === 1) msgs.push('New month – time to send last month’s bills.');
+  if (dirty && s.url) msgs.push('You have changes not yet synced to Google Sheets.');
+  s.lastRemind = t; idbSet(S);
+  if (msgs.length) notify(s.business || 'MilkBook', msgs.join(' '));
+}
+
+/* ---------- sample data ---------- */
+function demo() {
+  const b1 = { id: uid(), name: 'Ravi', phone: '9876500001', area: 'North colony', active: true, joinDate: today() };
+  const b2 = { id: uid(), name: 'Suresh', phone: '9876500002', area: 'Market road', active: true, joinDate: today() };
+  S.boys.push(b1, b2);
+  const names = [['Lakshmi Rao', 'North colony', b1, 1, 0.5], ['Anil Kumar', 'North colony', b1, 2, 0], ['Priya Sharma', 'Market road', b2, 1, 1], ['Mohammed Ali', 'Market road', b2, 1.5, 0], ['Kavitha Reddy', 'North colony', b1, 0.5, 0.5]];
+  const d0 = new Date(); d0.setDate(1);
+  names.forEach(([n, a, b, m, e], i) => {
+    const c = { id: uid(), name: n, phone: '98765100' + pad(i), address: (12 + i) + ', ' + a, area: a, boyId: b.id, rate: 60, qtyM: m, qtyE: e, active: true, startDate: ymd(d0) };
+    S.customers.push(c);
+    for (let d = new Date(d0); ymd(d) < today(); d.setDate(d.getDate() + 1)) {
+      [['Morning', m], ['Evening', e]].forEach(([sh, q]) => { if (q > 0) S.deliveries.push({ id: uid(), date: ymd(d), shift: sh, customerId: c.id, boyId: b.id, qty: q, rate: 60, amount: q * 60, status: Math.random() < .05 ? 'Skipped' : 'Delivered', notes: '' }); });
+    }
+    if (i % 2 === 0) S.payments.push({ id: uid(), date: today(), customerId: c.id, amount: 500, mode: 'UPI', notes: '' });
+  });
+  save(); render(); toast('Sample data loaded – delete it from Settings when done');
+}
+
+/* ---------- start ---------- */
+function load(d) { const b = blank(); S = Object.assign(b, d); S.settings = Object.assign(blank().settings, d.settings || {}); for (const k of ['boys', 'customers', 'distribution', 'deliveries', 'payments', 'invoices']) if (!Array.isArray(S[k])) S[k] = []; }
+(async () => {
+  await idbOpen();
+  const d = await idbGet();
+  if (d) load(d);
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  render();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  checkReminders(); setInterval(checkReminders, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkReminders(); else if (dirty && S.settings.url && S.settings.auto) pushSync(true); });
+})();
+}
+</script>
+</body>
+</html>
