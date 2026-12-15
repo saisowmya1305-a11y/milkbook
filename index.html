@@ -643,6 +643,25 @@ async function exportExcel(share) {
 
 /* ---------- GOOGLE SHEETS SYNC (via your own Apps Script) ---------- */
 let syncing = false;
+function jsonp(url) {
+  return new Promise((res, rej) => {
+    const cb = 'mbcb' + Date.now() + Math.floor(Math.random() * 1000);
+    const sc = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; sc.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('No reply from the Google script – paste the new script and deploy a New version')); }, 25000);
+    window[cb] = d => { done(); res(d); };
+    sc.onerror = () => { done(); rej(new Error('Google script link could not be opened – check the link and that access is Anyone')); };
+    sc.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(sc);
+  });
+}
+const scriptGet = params => jsonp(S.settings.url + (S.settings.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(S.settings.key) + '&' + params);
+async function confirmSync(started) {
+  const st = await scriptGet('action=status');
+  if (!st.ok) throw new Error(st.error || 'Script error');
+  if (!st.last) throw new Error('Script is old – paste the new script and deploy a New version');
+  return new Date(st.last).getTime() > started - 5 * 60000;
+}
 async function pushSync(silent) {
   const s = S.settings;
   if (!s.url) { if (!silent) toast('Add your Google Script link in Excel & Google Drive'); return; }
@@ -655,12 +674,24 @@ async function pushSync(silent) {
       const pc = t[n].cols.map((c, i) => phoneCols.includes(c) ? i : -1).filter(i => i >= 0);
       sheets[n] = [t[n].cols, ...t[n].rows.map(r => r.map((v, i) => pc.includes(i) && v ? "'" + v : (typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v)))];
     }
-    const res = await fetch(s.url, { method: 'POST', body: JSON.stringify({ key: s.key, sheets, backup: JSON.stringify(S) }) });
-    const j = await res.json();
-    if (!j.ok) throw new Error(j.error || 'Sync failed');
-    s.lastSync = new Date().toLocaleString('en-GB'); dirty = false; idbSet(S);
+    const body = JSON.stringify({ key: s.key, sheets, backup: JSON.stringify(S) });
+    const started = Date.now();
+    let j = null;
+    try { const res = await fetch(s.url, { method: 'POST', body }); j = await res.json(); } catch (e) { j = null; }
+    if (j && !j.ok) throw new Error(j.error || 'Sync failed');
+    if (!j) {
+      // Google's reply could not be read (browser security). Check with the script directly instead.
+      let ok = await confirmSync(started);
+      if (!ok) {
+        try { await fetch(s.url, { method: 'POST', body, mode: 'no-cors' }); } catch (e) { throw new Error('Cannot reach Google: ' + e.message); }
+        await new Promise(r => setTimeout(r, 2500));
+        ok = await confirmSync(started);
+      }
+      if (!ok) throw new Error('Google did not confirm the save. Check the script deployment (Who has access: Anyone).');
+    }
+    s.lastSync = new Date().toLocaleString('en-GB'); s.lastError = ''; dirty = false; idbSet(S);
     if (!silent) toast('Synced to Google Sheets');
-  } catch (e) { if (!silent) toast('Sync failed: ' + e.message); }
+  } catch (e) { s.lastError = e.message; if (!silent) toast('Sync failed: ' + e.message); }
   syncing = false; syncLabel(); if (view === 'data') render();
 }
 async function pullSync() {
@@ -668,8 +699,7 @@ async function pullSync() {
   if (!s.url) return toast('Add your Google Script link first');
   if (!confirm('Replace ALL data on this phone with the copy saved in Google Sheets?')) return;
   try {
-    const res = await fetch(s.url + (s.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(s.key));
-    const j = await res.json();
+    const j = await scriptGet('action=backup');
     if (!j.ok) throw new Error(j.error || 'Restore failed');
     const data = JSON.parse(j.backup);
     data.settings = Object.assign({}, data.settings, { url: s.url, key: s.key });
@@ -678,7 +708,7 @@ async function pullSync() {
 }
 window.addEventListener('online', () => { if (dirty && S.settings.auto) pushSync(true); });
 
-const SCRIPT = `// MilkBook sync – paste into Extensions > Apps Script of a new Google Sheet
+const SCRIPT = `// MilkBook sync v2 – paste into Extensions > Apps Script of your Google Sheet
 const KEY = 'CHANGE-THIS-SECRET';
 
 function doPost(e) {
@@ -699,19 +729,29 @@ function doPost(e) {
   for (let i = 0; i < s.length; i += 45000) parts.push([s.slice(i, i + 45000)]);
   b.getRange(1, 1, parts.length, 1).setValues(parts);
   if (!b.isSheetHidden()) b.hideSheet();
-  return out({ ok: true, time: new Date().toISOString() });
+  const now = new Date().toISOString();
+  PropertiesService.getScriptProperties().setProperty('last', now);
+  return out({ ok: true, time: now });
 }
 
 function doGet(e) {
-  if (e.parameter.key !== KEY) return out({ ok: false, error: 'Wrong sync key' });
+  const cb = e.parameter.callback;
+  if (e.parameter.key !== KEY) return out({ ok: false, error: 'Wrong sync key' }, cb);
+  if (e.parameter.action === 'status') {
+    return out({ ok: true, last: PropertiesService.getScriptProperties().getProperty('last') || 'never' }, cb);
+  }
   const b = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('_backup');
-  if (!b || b.getLastRow() === 0) return out({ ok: false, error: 'No backup yet' });
+  if (!b || b.getLastRow() === 0) return out({ ok: false, error: 'No backup yet' }, cb);
   const s = b.getRange(1, 1, b.getLastRow(), 1).getValues().map(function (r) { return r[0]; }).join('');
-  return out({ ok: true, backup: s });
+  return out({ ok: true, backup: s }, cb);
 }
 
-function out(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+function out(o, cb) {
+  const s = JSON.stringify(o);
+  if (cb && /^[A-Za-z0-9_$]+$/.test(cb)) {
+    return ContentService.createTextOutput(cb + '(' + s + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
 }`;
 
 function data() {
@@ -725,7 +765,7 @@ function data() {
       <label for="sk">Sync key (same as KEY in the script)</label><input id="sk" value="${esc(s.key)}">
       <label for="sa">Auto-sync after changes</label><select id="sa"><option value="1" ${s.auto ? 'selected' : ''}>Yes</option><option value="0" ${!s.auto ? 'selected' : ''}>No</option></select>
       <div class="grid2" style="margin-top:10px"><button class="btn" id="ss">Save & sync now</button><button class="btn alt" id="sp">Restore from Sheets</button></div>
-      <p class="muted">${s.lastSync ? 'Last synced: ' + esc(s.lastSync) : 'Not synced yet.'}${dirty && s.url ? ' Changes waiting to sync.' : ''}</p>
+      <p class="muted">${s.lastSync ? 'Last synced: ' + esc(s.lastSync) : 'Not synced yet.'}${s.lastError && dirty ? '<br>Last error: ' + esc(s.lastError) : ''}${dirty && s.url ? ' Changes waiting to sync.' : ''}</p>
       <details><summary style="min-height:44px;display:flex;align-items:center">Setup steps & script</summary>
       <ol class="muted" style="padding-left:20px">
         <li>On drive.google.com create a new Google Sheet, e.g. “MilkBook data”.</li>
